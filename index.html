@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ravzam</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Quicksand:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Nunito,sans-serif;background:linear-gradient(180deg,#eef6f0,#faf5ee 40%,#fbeee8);color:#34433a;min-height:100vh}
+h1,h2,h3{font-family:Quicksand,Nunito,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+header h1{color:#3d6e50;font-size:26px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:#fff;border-radius:16px;padding:7px 14px;font-weight:800;box-shadow:0 4px 14px #3d6e501a}
+#stage{position:relative;height:62vh;min-height:360px;border-radius:28px;overflow:hidden;box-shadow:0 18px 40px #3d6e5033;background:#bfe3f5}
+#stage canvas{display:block;touch-action:none;cursor:grab}
+.chip{position:absolute;background:#ffffffd9;border-radius:16px;padding:8px 14px;font-weight:800;font-size:13px}
+#areaChip{top:12px;left:12px}
+#healthChip{top:12px;right:12px;width:210px}
+.bar{height:9px;background:#e5e7e2;border-radius:9px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;transition:width .6s}
+#pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,48px);gap:6px}
+#pad button{height:48px;border:0;border-radius:14px;background:#ffffffd9;font-size:19px;cursor:pointer;user-select:none;touch-action:none}
+#hint{bottom:12px;left:12px;max-width:52%}
+@media(max-width:600px){#hint{display:none}}
+nav{display:flex;gap:8px;overflow-x:auto;margin:14px 0}
+nav button{flex:1;min-width:105px;border:0;border-radius:18px;padding:12px;background:#fff;font:800 14px Nunito,sans-serif;color:#52635a;cursor:pointer}
+nav button.on{background:#518b67;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 6px 20px #3d6e5014}
+.card h3{color:#3d6e50;margin-bottom:8px}
+.task{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid #eee8dc;background:#fff;border-radius:16px;padding:11px;margin-top:8px;cursor:pointer;font:700 14px Nunito,sans-serif;color:inherit}
+.task.done{background:#eaf5ee;border-color:#9dc6ac}
+.task span:first-child{font-size:24px}
+.task small{display:block;font-weight:500;color:#7b857f}
+.task b{margin-left:auto;color:#c98a16;white-space:nowrap}
+.btn{border:0;border-radius:14px;padding:10px 16px;background:#518b67;color:#fff;font:800 14px Nunito,sans-serif;cursor:pointer;margin-top:8px}
+.btn.alt{background:#f1ece2;color:#52635a}
+.btn:disabled{background:#d8d8d2;cursor:not-allowed}
+.arabic{font-size:25px;direction:rtl;text-align:center;margin:8px 0;line-height:1.8}
+.center{text-align:center}
+.count{width:130px;height:130px;border-radius:50%;border:0;margin:8px auto;display:block;font:800 34px Nunito,sans-serif;color:#fff;background:radial-gradient(circle at 35% 30%,#9dc6ac,#3d6e50);cursor:pointer;box-shadow:0 8px 20px #3d6e5055}
+.count:active{transform:scale(.95)}
+.shopIcon{font-size:42px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal button{aspect-ratio:1;border:2px solid transparent;border-radius:12px;font-weight:800;cursor:pointer;background:#eee}
+.cal button.sel{border-color:#34433a}
+input,textarea{width:100%;padding:11px;border:2px solid #eee8dc;border-radius:14px;font:700 14px Nunito,sans-serif;margin:5px 0 10px}
+#modal{position:fixed;inset:0;background:#1f2d25aa;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+#modal>div{background:#fffaf4;border-radius:28px;padding:22px;width:100%;max-width:460px;max-height:95vh;overflow:auto}
+.genders{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 12px}
+.genders button{border:3px solid #eee8dc;border-radius:22px;background:#fff;padding:10px;font:800 15px Nunito,sans-serif;cursor:pointer}
+.genders button.on{border-color:#518b67;background:#eaf5ee}
+.genders svg{width:100%;max-width:130px}
+.avatar{width:96px;height:96px}
+#toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-150px);background:#fff;padding:13px 20px;border-radius:18px;font-weight:800;box-shadow:0 10px 30px #0003;z-index:30;transition:.35s;max-width:92vw}
+#toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>🌿 Ravzam</h1><p id="hello"></p></div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div id="stage">
+    <div class="chip" id="areaChip"></div>
+    <div class="chip" id="healthChip"></div>
+    <div class="chip" id="hint">Yürü: W A S D, ok tuşları veya düğmeler. Etrafa bak: sürükle.</div>
+    <div id="pad">
+      <button data-k="q" aria-label="Sola dön">↺</button><button data-k="w" aria-label="İleri">▲</button><button data-k="e" aria-label="Sağa dön">↻</button>
+      <button data-k="a" aria-label="Sola">◀</button><button data-k="s" aria-label="Geri">▼</button><button data-k="d" aria-label="Sağa">▶</button>
+    </div>
+  </div>
+
+  <nav id="nav"></nav>
+  <main id="panel"></main>
+</div>
+<div id="modal"><div id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ================= VERİLER ================= */
+const PRAYERS=[["sabah","Sabah","🌅","Güne bereketle başla"],["ogle","Öğle","☀️","Günün ortasında bir nefes"],["ikindi","İkindi","🌤️","Ruhunu tazele"],["aksam","Akşam","🌇","Günün şükrü"],["yatsi","Yatsı","🌙","Geceyi huzurla kapat"]];
+const DEEDS=[["kuran","Kur'an okuma","📖","En az bir sayfa ve meali"],["sadaka","Sadaka / yardım","🤝","Küçük de olsa paylaş"],["aile","Aileni ara / yardım et","🏡","Bir gönül al"],["soz","Güzel söz","😊","Birine içten bir iyilik söyle"],["tefekkur","Tefekkür","🌌","5 dakika sessizce düşün"]];
+const ZIKIR=[["subhan","Sübhânallah","سُبْحَانَ اللّٰهِ","Allah her türlü eksiklikten uzaktır.",33],["hamd","Elhamdülillâh","اَلْحَمْدُ لِلّٰهِ","Hamd Allah'a mahsustur.",33],["tekbir","Allâhu Ekber","اَللّٰهُ أَكْبَرُ","Allah en büyüktür.",33],["tevhid","Lâ ilâhe illallah","لَا إِلٰهَ إِلَّا اللّٰهُ","Allah'tan başka ilah yoktur.",100],["istigfar","Estağfirullah","أَسْتَغْفِرُ اللّٰهَ","Allah'tan bağışlanma dilerim.",100],["salavat","Salavat","اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ","Allah'ım, Muhammed'e rahmet eyle.",100]];
+const DUAS=[["dunya","Dünya ve ahiret iyiliği","رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ","Rabbenâ âtinâ fid-dünyâ haseneten ve fil-âhirati haseneten ve kınâ azâben-nâr.","Rabbimiz, bize dünyada da ahirette de iyilik ver ve bizi ateş azabından koru.","Bakara 201"],
+["anne","Anne baba için","رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا","Rabbirhamhümâ kemâ rabbeyânî sağîrâ.","Rabbim, küçükken beni yetiştirdikleri gibi sen de onlara merhamet et.","İsrâ 24"],
+["ilim","İlim ve ders için","رَبِّ زِدْنِي عِلْمًا","Rabbi zidnî ilmâ.","Rabbim, ilmimi artır.","Tâhâ 114"],
+["ferah","İç ferahlığı için","رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي","Rabbişrah lî sadrî ve yessir lî emrî.","Rabbim, gönlüme genişlik ver, işimi kolaylaştır.","Tâhâ 25-26"],
+["tevekkul","Kaygılıyken","حَسْبُنَا اللّٰهُ وَنِعْمَ الْوَكِيلُ","Hasbünallâhu ve ni'mel vekîl.","Allah bize yeter, O ne güzel vekildir.","Âl-i İmrân 173"]];
+/* id, ad, simge, fiyat, gereken seviye */
+const SHOP=[["papatya","Papatya kümesi","🌼",20,1],["gul","Gül fidanı","🌹",35,1],["lale","Lale tarhı","🌷",35,1],["lavanta","Lavanta","💜",45,2],["fener","Bahçe feneri","🏮",60,2],["bank","Ahşap bank","🪑",80,2],["kedi","Bahçe kedisi","🐈",120,3],["kiraz","Kiraz ağacı","🌸",160,3],["nar","Nar ağacı","🍎",180,4],["cesme","Mermer çeşme","⛲",240,4],["salincak","Salıncak","🌳",260,5],["cardak","Çardak","🛖",400,6]];
+const AREAS=[["Giriş Bahçesi",1,12],["Gül Yolu",2,-12],["Nilüfer Göleti",3,-30],["Meyve Bahçesi",5,-50],["Huzur Köşkü",7,-70]];
+
+/* ================= KAYIT ================= */
+const KEY="gonulBahcesi_v3";
+const fresh=()=>({onboarded:false,name:"",gender:"female",niyet:"",points:0,coins:40,health:70,special:false,offset:0,last:null,log:{},items:[]});
+let S=fresh();
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const keyOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const dateAt=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
+const today=()=>keyOf(dateAt(S.offset));
+const entry=k=>S.log[k]||(S.log[k]={p:[],kaza:[],d:[],z:{},dua:[],special:S.special});
+const level=()=>Math.floor(S.points/150)+1;
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let toastT;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2800)}
+
+/* Gün değişince bahçe yavaş yavaş solar (günde en fazla 15 puan) */
+function rollDays(){
+  const t=today();
+  if(!S.onboarded){S.last=t;return}
+  if(!S.last)S.last=t;
+  let cur=new Date(S.last+"T12:00:00"),n=0;
+  while(keyOf(cur)<t&&n<400){
+    const e=entry(keyOf(cur));
+    if(!e.special){
+      const done=e.p.length+e.kaza.length;
+      S.health+=done===5?8:-3*(5-done);
+      S.health=Math.max(5,Math.min(100,S.health));
+    }
+    cur.setDate(cur.getDate()+1);n++;
+  }
+  S.last=t;entry(t);save();
+}
+function reward(pts,hp){
+  const before=level();
+  S.points=Math.max(0,S.points+pts);S.coins+=pts;
+  S.health=Math.max(5,Math.min(100,S.health+hp));
+  if(level()>before){const a=AREAS.find(x=>x[1]===level());toast("🎉 Seviye "+level()+(a?" — "+a[0]+" kapısı açıldı!":" — mağazayı kontrol et!"))}
+}
+function toggle(list,id,pts,hp,msg){
+  const i=list.indexOf(id);
+  if(i<0){list.push(id);toast(msg);reward(pts,hp)}else{list.splice(i,1);reward(-pts,-hp)}
+  update();
+}
+
+/* ================= 3 BOYUTLU BAHÇE ================= */
+let world=null;
+function buildWorld(){
+  const stage=$("stage");
+  const R=new THREE.WebGLRenderer({antialias:true});
+  R.setPixelRatio(Math.min(devicePixelRatio,1.75));
+  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  stage.prepend(R.domElement);
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color();scene.fog=new THREE.Fog(0xffffff,28,85);
+  const cam=new THREE.PerspectiveCamera(62,1,.1,200);
+  const hemi=new THREE.HemisphereLight(0xffffff,0x6b8a5a,.75);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xfff0d0,.85);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:90});
+  scene.add(sun,sun.target);
+
+  let seed=7;const rnd=(a=0,b=1)=>{seed=(seed*16807)%2147483647;return a+(b-a)*(seed/2147483647)};
+  const M=(color,o={})=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.85},o));
+  const tex=(size,draw)=>{const c=document.createElement("canvas");c.width=c.height=size;draw(c.getContext("2d"),size);return new THREE.CanvasTexture(c)};
+  const groundTex=tex(256,(g,s)=>{g.fillStyle="#e8e8e8";g.fillRect(0,0,s,s);for(let i=0;i<5000;i++){const v=190+rnd()*65|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(rnd()*s,rnd()*s,2,3)}});
+  groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(24,36);
+  const leafTex=tex(128,g=>{for(let i=0;i<16;i++){g.save();g.translate(rnd(20,108),rnd(20,108));g.rotate(rnd(0,6.3));const v=190+rnd()*65|0;g.fillStyle=`rgb(${v},${v},${v})`;g.beginPath();g.ellipse(0,0,17,8,0,0,7);g.fill();g.restore()}});
+
+  const mat={grass:M(0x7fb865,{map:groundTex}),blade:M(0x79b557,{side:THREE.DoubleSide}),leaf:M(0x5f9e55,{map:leafTex,alphaTest:.5,side:THREE.DoubleSide}),
+    blossom:M(0xf7b6cc,{map:leafTex,alphaTest:.5,side:THREE.DoubleSide}),bush:M(0x55904f),stem:M(0x4d8a43),
+    red:M(0xd9365e),pink:M(0xf28bb0),yellow:M(0xf6c945),white:M(0xfffaf0),purple:M(0x9b7ad1),orange:M(0xee8a3c),
+    wood:M(0x9a6a45),dark:M(0x4a4038),stone:M(0xd9d0c1),marble:M(0xf4f1ea,{roughness:.35}),roof:M(0xb65f48),
+    water:M(0x63bcd9,{roughness:.1,metalness:.2,transparent:true,opacity:.85}),glow:M(0xffe3a1,{emissive:0xffb347,emissiveIntensity:.7})};
+
+  const G={ball:new THREE.SphereGeometry(1,14,10),box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,16),
+    trunk:new THREE.CylinderGeometry(.6,1,1,10),cone:new THREE.ConeGeometry(1,1,16),plane:new THREE.PlaneGeometry(1,1),circle:new THREE.CircleGeometry(1,36)};
+  function mesh(parent,geo,m,x,y,z,sx=1,sy=sx,sz=sx){
+    const o=new THREE.Mesh(G[geo],m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);
+    o.castShadow=!m.alphaTest&&!m.transparent;o.receiveShadow=true;parent.add(o);return o}
+  const group=(x=0,z=0,p=scene)=>{const g=new THREE.Group();g.position.set(x,0,z);p.add(g);return g};
+  const flowers=[],butterflies=[],waters=[],tails=[],swings=[];
+
+  function flower(p,x,z,m,h=.5,shape="daisy"){
+    const f=group(x,z,p);h*=rnd(.8,1.2);
+    mesh(f,"cyl",mat.stem,0,h/2,0,.018,h,.018);
+    mesh(f,"ball",mat.stem,.07,h*.4,0,.09,.02,.045);
+    if(shape==="tulip")mesh(f,"ball",m,0,h+.07,0,.085,.12,.085);
+    else if(shape==="rose"){mesh(f,"ball",m,0,h+.03,0,.11,.09,.11);mesh(f,"ball",m,0,h+.09,0,.065)}
+    else if(shape==="spike")for(let i=0;i<5;i++)mesh(f,"ball",m,0,h-i*.07,0,.035+i*.007,.045,.035+i*.007);
+    else{for(let i=0;i<6;i++){const a=i*Math.PI/3;mesh(f,"ball",m,Math.cos(a)*.085,h,Math.sin(a)*.085,.065,.022,.065)}mesh(f,"ball",mat.yellow,0,h+.02,0,.045)}
+    flowers.push(f);return f}
+
+  const dummy=new THREE.Object3D();
+  function foliage(p,m,n,cx,cy,cz,rx,ry,size){
+    const im=new THREE.InstancedMesh(G.plane,m,n);
+    for(let i=0;i<n;i++){
+      const u=rnd(-1,1),a=rnd(0,6.283),r=Math.cbrt(rnd(.2,1)),q=Math.sqrt(1-u*u);
+      dummy.position.set(cx+Math.cos(a)*q*r*rx,cy+u*r*ry,cz+Math.sin(a)*q*r*rx);
+      dummy.rotation.set(rnd(-1,1),rnd(0,6.3),rnd(-1,1));dummy.scale.setScalar(size*rnd(.7,1.3));
+      dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix)}
+    p.add(im)}
+  function tree(x,z,kind="leaf",s=1,p=scene){
+    const t=group(x,z,p);t.scale.setScalar(s);
+    mesh(t,"trunk",mat.wood,0,1.1,0,.28,2.2,.28);
+    mesh(t,"trunk",mat.wood,.35,2.2,0,.1,1.1,.1).rotation.z=-.7;
+    mesh(t,"trunk",mat.wood,-.35,2,0,.1,1,.1).rotation.z=.8;
+    foliage(t,kind==="cherry"?mat.blossom:mat.leaf,420,0,3,0,1.7,1.25,.55);
+    if(kind==="nar")for(let i=0;i<14;i++){const a=rnd(0,6.3);mesh(t,"ball",mat.red,Math.cos(a)*1.45,rnd(2.3,3.6),Math.sin(a)*1.45,.14)}
+    return t}
+  function butterfly(x,z,m){
+    const b=group(x,z);const l=mesh(b,"circle",m,-.1,0,0,.11,.15,1),r=mesh(b,"circle",m,.1,0,0,.11,.15,1);
+    m.side=THREE.DoubleSide;l.rotation.x=r.rotation.x=-1.57;butterflies.push({b,l,r,x,z,o:rnd(0,9)})}
+  function pond(p,x,z,rx,rz){
+    mesh(p,"cyl",mat.stone,x,.05,z,rx+.35,.1,rz+.35);
+    waters.push(mesh(p,"cyl",mat.water,x,.12,z,rx,.08,rz))}
+
+  /* Zemin, yol, çimen */
+  const ground=mesh(scene,"plane",mat.grass,0,0,-40,70,120,1);ground.rotation.x=-Math.PI/2;ground.castShadow=false;
+  for(let z=11;z>-86;z-=1.05)for(let i=-1;i<=1;i++)mesh(scene,"cyl",mat.stone,Math.sin(z*.13)*1.6+i*.75+rnd(-.1,.1),.02,z+rnd(-.2,.2),rnd(.33,.45),.05,rnd(.35,.48));
+  const bladeGeo=new THREE.ConeGeometry(.035,.3,3);
+  const grass=new THREE.InstancedMesh(bladeGeo,mat.blade,9000);
+  for(let i=0;i<9000;i++){
+    const x=rnd(-19,19),z=rnd(-90,14),near=Math.abs(x-Math.sin(z*.13)*1.6)<1.5;
+    dummy.position.set(x,.13,z);dummy.rotation.set(rnd(-.3,.3),rnd(0,3),rnd(-.3,.3));dummy.scale.setScalar(near?0:rnd(.5,1.4));
+    dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix)}
+  scene.add(grass);
+
+  /* Çit, ağaçlar, çalılar, tepeler */
+  for(let z=14;z>=-90;z-=1.3)for(const x of[-19.5,19.5]){mesh(scene,"box",mat.white,x,.6,z,.14,1.2,.3);mesh(scene,"cone",mat.white,x,1.32,z,.18,.25,.18)}
+  for(const x of[-19.5,19.5])for(const y of[.45,.95])mesh(scene,"box",mat.white,x,y,-38,.07,.1,104);
+  for(let z=8;z>-90;z-=9){tree(-16+rnd(-1.5,1.5),z+rnd(-2,2),"leaf",rnd(.9,1.35));tree(16+rnd(-1.5,1.5),z-4+rnd(-2,2),"leaf",rnd(.9,1.35))}
+  for(let i=0;i<70;i++){const x=(i%2?1:-1)*rnd(12,18),z=rnd(-88,12);mesh(scene,"ball",mat.bush,x,.3,z,rnd(.4,.9),rnd(.35,.6),rnd(.4,.9))}
+  for(let i=0;i<14;i++)mesh(scene,"ball",mat.bush,(i%2?1:-1)*rnd(30,42),-2,10-i*8,14,rnd(6,11),14);
+
+  /* 1) Giriş */
+  for(let i=0;i<80;i++){const s=i%2?1:-1;flower(scene,s*rnd(2.8,7),rnd(-10,9),[mat.white,mat.pink,mat.yellow][i%3],.35)}
+  tree(-7,-3,"leaf",1.5);
+  /* 2) Gül yolu: kemerler */
+  for(const z of[-16,-21,-26]){
+    const cx=Math.sin(z*.13)*1.6,arch=new THREE.Mesh(new THREE.TorusGeometry(2.1,.1,8,28,Math.PI),mat.wood);
+    arch.position.set(cx,1.5,z);scene.add(arch);
+    mesh(scene,"cyl",mat.wood,cx-2.1,.75,z,.1,1.5,.1);mesh(scene,"cyl",mat.wood,cx+2.1,.75,z,.1,1.5,.1);
+    foliage(arch,mat.leaf,70,0,2.1,0,.9,.25,.35);
+    for(let i=0;i<=14;i++){const a=i/14*Math.PI;mesh(arch,"ball",i%3?mat.red:mat.pink,Math.cos(a)*2.1,Math.sin(a)*2.1,rnd(-.18,.18),.13)}}
+  for(let i=0;i<110;i++){const s=i%2?1:-1;flower(scene,s*rnd(3,6.5),rnd(-29,-13),i%3?mat.red:mat.pink,.65,"rose")}
+  /* 3) Gölet */
+  pond(scene,-7,-40,5,4);pond(scene,8,-44,3.5,3);
+  for(let i=0;i<14;i++){const x=-7+rnd(-3.8,3.8),z=-40+rnd(-2.8,2.8);mesh(scene,"cyl",mat.bush,x,.19,z,.4,.03,.4);if(i%2)mesh(scene,"ball",mat.pink,x,.29,z,.17,.11,.17)}
+  /* 4) Meyve bahçesi */
+  for(const z of[-55,-61,-67])for(const x of[-8,8])tree(x,z,z===-61?"cherry":"nar",.95);
+  /* 5) Köşk */
+  function gazebo(p,x,z,s=1){
+    const g=group(x,z,p);g.scale.setScalar(s);
+    mesh(g,"cyl",mat.marble,0,.1,0,2.6,.2,2.6);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4+.39;mesh(g,"cyl",mat.marble,Math.cos(a)*2.2,1.6,Math.sin(a)*2.2,.12,2.9,.12)}
+    mesh(g,"cone",mat.roof,0,3.8,0,3,1.5,3);mesh(g,"ball",mat.yellow,0,4.65,0,.2);return g}
+  gazebo(scene,0,-81,1.4);
+  for(let i=0;i<90;i++){const s=i%2?1:-1;flower(scene,s*rnd(3.5,9),rnd(-88,-72),[mat.purple,mat.white,mat.orange][i%3],.55,i%3?"tulip":"spike")}
+  for(let i=0;i<10;i++)butterfly(rnd(-6,6),rnd(-75,6),M([0xffb3cd,0xffdd66,0x9fd0ff][i%3]));
+
+  /* Kilitli kapılar */
+  const gates=AREAS.slice(1).map(([name,lv,z])=>{
+    const cx=Math.sin(z*.13)*1.6,doors=[];
+    for(const s of[-1,1]){
+      mesh(scene,"box",mat.stone,cx+s*2.2,1.3,z,.6,2.6,.6);mesh(scene,"ball",mat.glow,cx+s*2.2,2.85,z,.25);
+      mesh(scene,"box",mat.bush,s<0?(-19.5+cx-2.5)/2:(19.5+cx+2.5)/2,.6,z,s<0?cx+17:17-cx,1.2,.7);
+      const hinge=group(cx+s*1.9,z);for(let i=0;i<6;i++)mesh(hinge,"box",mat.wood,-s*(.15+i*.32),.9,0,.18,1.6,.1);
+      mesh(hinge,"box",mat.dark,-s*.95,1.2,0,1.9,.1,.14);doors.push({hinge,s})}
+    const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");
+    g.fillStyle="#fffaf0";g.fillRect(0,0,512,128);g.fillStyle="#3d6e50";g.textAlign="center";
+    g.font="bold 40px sans-serif";g.fillText("🔒 "+name,256,55);g.font="30px sans-serif";g.fillText("Seviye "+lv+" ile açılır",256,100);
+    const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));
+    sign.position.set(cx,2.4,z+.3);sign.scale.set(3.2,.8,1);scene.add(sign);
+    return{lv,z,doors,sign}});
+
+  /* Mağaza eşyaları */
+  const bed=(g,m,shape,h)=>{mesh(g,"cyl",mat.wood,0,.04,0,.95,.08,.95);for(let i=0;i<14;i++){const a=i*2.4,r=Math.sqrt(i/14)*.8;flower(g,Math.cos(a)*r,Math.sin(a)*r,m,h,shape)}};
+  const BUILD={
+    papatya:g=>bed(g,mat.white,"daisy",.45),gul:g=>{foliage(g,mat.leaf,90,0,.45,0,.6,.4,.3);bed(g,mat.red,"rose",.8)},
+    lale:g=>bed(g,mat.orange,"tulip",.55),lavanta:g=>bed(g,mat.purple,"spike",.75),
+    fener:g=>{mesh(g,"cyl",mat.dark,0,.9,0,.07,1.8,.07);mesh(g,"box",mat.glow,0,1.95,0,.35,.4,.35);mesh(g,"cone",mat.dark,0,2.3,0,.36,.3,.36);const l=new THREE.PointLight(0xffc266,.7,7);l.position.y=1.9;g.add(l)},
+    bank:g=>{for(let i=0;i<3;i++){mesh(g,"box",mat.wood,0,.55,-.2+i*.22,2,.08,.18);mesh(g,"box",mat.wood,0,.85+i*.2,-.34,2,.14,.07)}for(const x of[-.85,.85]){mesh(g,"box",mat.dark,x,.27,.02,.1,.55,.6);mesh(g,"box",mat.dark,x,.9,-.38,.1,.8,.08)}},
+    kedi:g=>{mesh(g,"ball",mat.orange,0,.34,0,.3,.34,.38);mesh(g,"ball",mat.orange,0,.78,.2,.25);mesh(g,"ball",mat.white,0,.32,.26,.17,.24,.14);
+      for(const x of[-.14,.14]){mesh(g,"cone",mat.orange,x,1.03,.2,.09,.18,.09);mesh(g,"ball",mat.dark,x*.65,.82,.43,.033);mesh(g,"ball",mat.white,x,.06,.3,.09,.06,.12)}
+      mesh(g,"ball",mat.pink,0,.74,.45,.035);const t=group(0,0,g);t.position.set(0,.12,-.3);mesh(t,"ball",mat.orange,0,0,-.25,.08,.08,.35);tails.push(t)},
+    kiraz:g=>tree(0,0,"cherry",.9,g),nar:g=>tree(0,0,"nar",.9,g),
+    cesme:g=>{pond(g,0,0,1.5,1.5);mesh(g,"cyl",mat.marble,0,.7,0,.2,1.2,.2);mesh(g,"cyl",mat.marble,0,1.32,0,.7,.14,.7);mesh(g,"cyl",mat.water,0,1.41,0,.6,.05,.6);mesh(g,"ball",mat.water,0,1.65,0,.13,.3,.13);
+      for(let i=0;i<8;i++){const a=i*.785;mesh(g,"ball",mat.water,Math.cos(a)*.78,.85,Math.sin(a)*.78,.05,.4,.05)}},
+    salincak:g=>{for(const x of[-1.2,1.2])mesh(g,"cyl",mat.wood,x,1.4,0,.11,2.8,.11);mesh(g,"box",mat.wood,0,2.8,0,2.7,.16,.16);
+      const s=group(0,0,g);s.position.y=2.75;for(const x of[-.45,.45])mesh(s,"cyl",mat.dark,x,-1,0,.025,2,.025);mesh(s,"box",mat.roof,0,-2,0,1.1,.1,.4);swings.push(s)},
+    cardak:g=>gazebo(g,0,0,.75)};
+
+  /* Oyuncu ve kontroller */
+  const P={x:0,z:10,yaw:0,pitch:-.08},keys={};
+  const map={arrowup:"w",arrowdown:"s",arrowleft:"q",arrowright:"e"};
+  const typing=e=>/INPUT|TEXTAREA/.test(e.target.tagName);
+  addEventListener("keydown",e=>{if(typing(e)||$("modal").style.display==="flex")return;const k=map[e.key.toLowerCase()]||e.key.toLowerCase();if("wasdqe".includes(k)&&k.length===1){keys[k]=true;e.preventDefault()}});
+  addEventListener("keyup",e=>{keys[map[e.key.toLowerCase()]||e.key.toLowerCase()]=false});
+  addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+  document.querySelectorAll("#pad button").forEach(b=>{const k=b.dataset.k;b.onpointerdown=()=>keys[k]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false});
+  let drag=null;const el=R.domElement;
+  el.onpointerdown=e=>{drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(!drag)return;P.yaw+=(e.clientX-drag[0])*.005;P.pitch=Math.max(-.6,Math.min(.4,P.pitch+(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]};
+  el.onpointerup=el.onpointercancel=()=>drag=null;
+  const limit=()=>{const g=gates.find(g=>level()<g.lv);return g?g.z+1.2:-87};
+
+  const dry={grass:0xb39a62,blade:0xa88c4f,leaf:0xb07a35,blossom:0xc4a58c,bush:0x8d7a45,stem:0x8a7440,red:0x8a4a3c,pink:0xb08a7c,yellow:0xb89a50,white:0xd2c5a8,purple:0x8d7a80,orange:0xa8743c,water:0x8a9a82};
+  const base={};for(const k in dry)base[k]=mat[k].color.clone();
+  const tmp=new THREE.Color();
+  let shownItems="",itemGroup=group(),itemFlowerStart=flowers.length;
+  function apply(){
+    const h=S.health/100,t=Math.max(0,Math.min(1,(h-.1)/.75));
+    for(const k in dry)mat[k].color.copy(tmp.set(dry[k])).lerp(base[k],t);
+    const night=S.special&&S.gender==="female";
+    const sky=night?new THREE.Color(0x3b3566):new THREE.Color(0xcfc6b4).lerp(tmp.set(0xaedcf5),t);
+    scene.background.copy(sky);scene.fog.color.copy(sky);
+    hemi.intensity=night?.45:.55+.25*t;sun.intensity=night?.3:.55+.35*t;sun.color.set(night?0xb7a8ff:0xfff0d0);
+    const sig=JSON.stringify(S.items);
+    if(sig!==shownItems){
+      shownItems=sig;scene.remove(itemGroup);itemGroup=group();flowers.length=itemFlowerStart;tails.length=0;swings.length=0;
+      const keep=waters.slice(0,2);waters.length=0;waters.push(...keep);
+      for(const it of S.items){const g=group(it.x,it.z,itemGroup);g.rotation.y=it.r;BUILD[it.id](g)}}
+    flowers.forEach((f,i)=>{f.rotation.z=(1-t)*(i%2?.7:-.7);f.scale.y=.55+.45*t;f.visible=t>.2||i%3===0});
+    waters.forEach(w=>w.position.y=.06+.06*t);
+    butterflies.forEach((b,i)=>b.b.visible=!night&&i<Math.round(t*10));
+    gates.forEach(g=>{const open=level()>=g.lv;g.sign.visible=!open;g.doors.forEach(d=>d.hinge.rotation.y=open?-d.s*1.75:0)});
+    P.z=Math.max(P.z,limit());
+  }
+  function place(id){
+    const x=Math.max(-17,Math.min(17,P.x-Math.sin(P.yaw)*4.5));
+    const z=Math.max(limit()+.5,Math.min(11,P.z-Math.cos(P.yaw)*4.5));
+    S.items.push({id,x,z,r:P.yaw});
+  }
+  function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  addEventListener("resize",size);size();
+  let last=0,area="";
+  function loop(ms){
+    const dt=Math.min(.05,(ms-last)/1000);last=ms;const s=ms/1000;
+    P.yaw+=((keys.q?1:0)-(keys.e?1:0))*1.8*dt;
+    const f=(keys.w?1:0)-(keys.s?1:0),r=(keys.d?1:0)-(keys.a?1:0),v=5.5*dt;
+    P.x=Math.max(-18,Math.min(18,P.x+(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*r)*v));
+    P.z=Math.max(limit(),Math.min(13,P.z+(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*r)*v));
+    cam.position.set(P.x,1.75+(f||r?Math.sin(s*9)*.035:0),P.z);cam.rotation.set(P.pitch,P.yaw,0,"YXZ");
+    sun.position.set(P.x+10,22,P.z+6);sun.target.position.set(P.x,0,P.z-8);
+    butterflies.forEach(b=>{b.b.position.set(b.x+Math.sin(s*.6+b.o)*2,1.3+Math.sin(s*2+b.o)*.35,b.z+Math.cos(s*.5+b.o)*2);b.l.rotation.y=Math.sin(s*14)*.9;b.r.rotation.y=-b.l.rotation.y});
+    tails.forEach(t=>t.rotation.y=Math.sin(s*2.5)*.6);swings.forEach(w=>w.rotation.x=Math.sin(s*1.6)*.25);
+    const name=[...AREAS].reverse().find(a=>P.z<=a[2])||AREAS[0];
+    if(name[0]!==area){area=name[0];$("areaChip").textContent="📍 "+area}
+    R.render(scene,cam);requestAnimationFrame(loop)}
+  requestAnimationFrame(loop);
+  return{apply,place};
+}
+
+/* ================= ARAYÜZ ================= */
+let tab="bugun",zikirSel=0,histSel=null;
+const TABS=[["bugun","🕌 Bugün"],["zikir","📿 Zikir & Dua"],["magaza","🛍️ Mağaza"],["gecmis","📅 Geçmiş"],["profil","👤 Profil"]];
+
+function avatar(g){
+  const face=`<circle cx="49" cy="60" r="3" fill="#3b2a22"/><circle cx="71" cy="60" r="3" fill="#3b2a22"/><circle cx="43" cy="69" r="5" fill="#f29a9a" opacity=".5"/><circle cx="77" cy="69" r="5" fill="#f29a9a" opacity=".5"/><path d="M52 72q8 7 16 0" stroke="#9a4a3c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  return g==="female"
+  ?`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#fbe3ea"/><path d="M14 120q4-32 24-42Q24 28 60 22q36 6 22 56 20 10 24 42z" fill="#b5668a"/><ellipse cx="60" cy="60" rx="25" ry="29" fill="#f6cfae"/><path d="M34 55q2-28 26-28t26 28q-14-20-26-18-14 0-26 18z" fill="#d98aaa"/>${face}<g fill="#fff"><circle cx="88" cy="36" r="5"/><circle cx="96" cy="42" r="5"/><circle cx="87" cy="47" r="5"/></g><circle cx="90" cy="42" r="3" fill="#f6c945"/></svg>`
+  :`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#dfeee5"/><path d="M18 120q6-32 42-32t42 32z" fill="#3d6e50"/><path d="M50 90l10 14 10-14z" fill="#fff"/><ellipse cx="60" cy="59" rx="28" ry="31" fill="#eec19c"/><path d="M32 52q0-24 28-24t28 24q-28-12-56 0z" fill="#4a3428"/><path d="M34 40q2-24 26-24t26 24q-26-10-52 0z" fill="#f4efe2"/>${face}<path d="M34 68q4 28 26 28t26-28q-8 18-26 17-18 1-26-17z" fill="#4a3428"/></svg>`;
+}
+
+const task=(on,icon,title,desc,right,act)=>`<button class="task ${on?"done":""}" data-act="${act}"><span>${icon}</span><span>${title}<small>${desc}</small></span><b>${on?"✓":right}</b></button>`;
+
+const VIEWS={
+bugun(){const e=entry(today()),sp=S.special&&S.gender==="female";
+  return`<div class="grid"><div class="card"><h3>Namazlar ${sp?"· Özel gün":e.p.length+"/5"}</h3>
+  ${sp?"<p>Özel gününde namaz takibi durur ve bahçen solmaz. Zikir ve dua sana açık. 💜</p>":PRAYERS.map(([id,n,i,d])=>task(e.p.includes(id),i,n+" Namazı",d,"+20","namaz:"+id)).join("")}
+  </div><div class="card"><h3>İyilik bahçesi ${e.d.length}/5</h3>${DEEDS.map(([id,n,i,d])=>task(e.d.includes(id),i,n,d,"+10","iyilik:"+id)).join("")}</div>
+  <div class="card"><h3>Gün kontrolü</h3><p>Tarih: ${dateAt(S.offset).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})}</p>
+  ${S.gender==="female"?`<button class="btn" data-act="ozel">${S.special?"🌙 Özel günü bitir":"🌙 Özel günümdeyim"}</button> `:""}
+  <button class="btn alt" data-act="yenigun">⏭️ Sonraki gün (sunum için test)</button></div></div>`},
+zikir(){const e=entry(today()),[id,n,ar,tr,target]=ZIKIR[zikirSel],c=e.z[id]||0;
+  return`<div class="grid"><div class="card center"><h3>Tesbih</h3>${ZIKIR.map((z,i)=>`<button class="btn ${i===zikirSel?"":"alt"}" data-act="sec:${i}">${z[1]}</button> `).join("")}
+  <div class="arabic">${ar}</div><p><b>${n}</b><br>${tr}</p><button class="count" data-act="say">${c}</button>
+  <div class="bar"><i style="width:${Math.min(100,c/target*100)}%;background:#518b67"></i></div><p>Hedef ${target} ${c>=target?"· tamamlandı 🌸":"· tamamlayınca +15"}</p>
+  <button class="btn alt" data-act="sifirla">Sayacı sıfırla</button></div>
+  <div class="card"><h3>Dua köşesi</h3>${DUAS.map(([did,title,a,read,mean,src])=>`<div style="border-bottom:2px dashed #eee8dc;padding:10px 0"><b>${title}</b><div class="arabic">${a}</div><p><i>${read}</i></p><p>${mean} <small>(${src})</small></p><button class="btn ${e.dua.includes(did)?"alt":""}" data-act="dua:${did}">${e.dua.includes(did)?"✓ Bugün okundu":"Okudum +5"}</button></div>`).join("")}</div></div>`},
+magaza(){return`<div class="card" style="margin-bottom:12px"><h3>Bakiyen: ${S.coins} 🌱 tohum</h3><p>Bahçede yerleştirmek istediğin yöne bak, sonra satın al. Eşya önüne konur.</p>${S.items.length?`<button class="btn alt" data-act="gerial">↩️ Son eşyayı kaldır (tohum iade)</button>`:""}</div>
+  <div class="grid">${SHOP.map(([id,n,i,price,lv])=>`<div class="card center"><div class="shopIcon">${i}</div><h3>${n}</h3><p>Bahçende: ${S.items.filter(x=>x.id===id).length}</p><button class="btn" data-act="al:${id}" ${level()<lv||S.coins<price?"disabled":""}>${level()<lv?"🔒 Seviye "+lv:price+" 🌱 Al"}</button></div>`).join("")}</div>`},
+gecmis(){const days=[];for(let i=34;i>=0;i--){const d=dateAt(S.offset-i),k=keyOf(d);days.push([k,d,S.log[k]])}
+  const sel=histSel&&S.log[histSel]?histSel:today(),e=entry(sel),missed={};let total=0,full=0;
+  days.forEach(([k,,x])=>{if(!x||x.special||k===today())return;full++;PRAYERS.forEach(([id])=>{if(!x.p.includes(id)&&!x.kaza.includes(id)){missed[id]=(missed[id]||0)+1;total++}})});
+  const worst=PRAYERS.filter(p=>missed[p[0]]).sort((a,b)=>missed[b[0]]-missed[a[0]])[0];
+  const color=x=>!x?"#eee":x.special?"#d9ccf5":x.p.length+x.kaza.length===5?"#8fcf9f":x.p.length+x.kaza.length>=3?"#fbe29a":"#f6b8a4";
+  return`<div class="grid"><div class="card"><h3>Son 35 gün</h3><div class="cal">${days.map(([k,d,x])=>`<button class="${k===sel?"sel":""}" style="background:${color(x)}" ${x?`data-act="gun:${k}"`:"disabled"}>${d.getDate()}</button>`).join("")}</div>
+  <p style="margin-top:10px">🟩 tam · 🟨 3-4 vakit · 🟥 0-2 vakit · 🟪 özel gün</p><p style="margin-top:8px">${full?`Geçen günlerde ${total} vakit işaretlenmemiş.${worst?" En çok zorlandığın: <b>"+worst[1]+"</b>.":" Maşallah, eksik yok."}`:"Geçmişin günler ilerledikçe burada oluşacak."}</p></div>
+  <div class="card"><h3>${new Date(sel+"T12:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",weekday:"long"})}</h3>
+  ${e.special?"<p>Özel gün. Eksik sayılmaz. 💜</p>":PRAYERS.map(([id,n,i])=>{const on=e.p.includes(id),kz=e.kaza.includes(id);
+    if(sel===today())return task(on,i,n,on?"Kılındı":"Henüz işaretlenmedi","—","git");
+    return task(on||kz,i,n,on?"Vaktinde kılındı":kz?"Kaza edildi":"Kılınmadı. Kaza ettiysen dokun",on||kz?"":"Kaza +10",on?"yok":"kaza:"+id)}).join("")}
+  <p style="margin-top:10px">İyilik: ${e.d.length} · Dua: ${e.dua.length}</p></div></div>`},
+profil(){const all=Object.values(S.log),sum=f=>all.reduce((a,x)=>a+f(x),0);
+  return`<div class="grid"><div class="card center"><div style="width:130px;margin:auto">${avatar(S.gender)}</div><h3>${esc(S.name||"Bahçıvan")}</h3><p>${esc(S.niyet||"Henüz bir niyet yazmadın.")}</p><button class="btn" data-act="duzenle">Profili düzenle</button></div>
+  <div class="card"><h3>Toplam emeğin</h3><p>🕌 Namaz: ${sum(x=>x.p.length+x.kaza.length)}</p><p>💝 İyilik: ${sum(x=>x.d.length)}</p><p>📿 Zikir: ${sum(x=>Object.values(x.z).reduce((a,b)=>a+b,0))}</p><p>🤲 Dua: ${sum(x=>x.dua.length)}</p><p>🌳 Bahçedeki eşya: ${S.items.length}</p><button class="btn alt" data-act="sil">Her şeyi sıfırla</button></div></div>`}
+};
+
+function streak(){let n=0;for(let i=0;i<400;i++){const k=keyOf(dateAt(S.offset-i)),x=S.log[k];if(!x)break;if(x.special)continue;if(x.p.length+x.kaza.length===5)n++;else if(i>0)break}return n}
+function update(){
+  save();
+  $("stats").innerHTML=`<div class="stat">✨ ${S.points} puan</div><div class="stat">🌱 ${S.coins} tohum</div><div class="stat">🌳 Seviye ${level()}</div><div class="stat">🔥 ${streak()} gün seri</div>`;
+  $("hello").textContent=S.name?"Hoş geldin "+S.name+", bahçen seni bekliyor.":"Küçük adımlarla yeşeren güzel alışkanlıklar";
+  const h=Math.round(S.health);
+  $("healthChip").innerHTML=`${h>=75?"🌸 Yemyeşil":h>=50?"🌿 Dengeli":h>=30?"🍂 Susuz kalıyor":"🥀 Kurudu, seni bekliyor"} %${h}<div class="bar"><i style="width:${h}%;background:${h>=50?"#518b67":"#d98a4a"}"></i></div>`;
+  $("nav").innerHTML=TABS.map(([id,n])=>`<button class="${id===tab?"on":""}" data-act="tab:${id}">${n}</button>`).join("");
+  $("panel").innerHTML=VIEWS[tab]();
+  if(world)world.apply();
+}
+function profileModal(){
+  let g=S.gender;
+  $("modalBox").innerHTML=`<h2 class="center">🌸 Ravzam</h2><p class="center">Bahçeni sana göre hazırlayalım.</p><br>
+  <div class="genders">${[["female","Kadın"],["male","Erkek"]].map(([v,n])=>`<button data-g="${v}" class="${v===g?"on":""}">${avatar(v)}<br>${n}</button>`).join("")}</div>
+  <label>İsmin<input id="inName" maxlength="30"></label><label>Niyetin (isteğe bağlı)<textarea id="inNiyet" maxlength="150" placeholder="Örn: Sabah namazını kaçırmamak"></textarea></label>
+  <button class="btn" id="inSave" style="width:100%">Bahçeme gir</button>`;
+  $("inName").value=S.name;$("inNiyet").value=S.niyet;
+  const btns=$("modalBox").querySelectorAll("[data-g]");
+  btns.forEach(b=>b.onclick=()=>{g=b.dataset.g;btns.forEach(x=>x.classList.toggle("on",x===b))});
+  $("inSave").onclick=()=>{S.name=$("inName").value.trim();S.niyet=$("inNiyet").value.trim();S.gender=g;if(g==="male"){S.special=false;entry(today()).special=false}S.onboarded=true;entry(today());$("modal").style.display="none";update()};
+  $("modal").style.display="flex";
+}
+
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]");if(!b)return;
+  const [a,v]=b.dataset.act.split(":");const e=entry(today());
+  if(a==="tab"){tab=v;update()}
+  else if(a==="namaz")toggle(e.p,v,20,5,"Maşallah! Bahçen canlandı 🌿");
+  else if(a==="iyilik")toggle(e.d,v,10,2,"Ne güzel bir iyilik 💝");
+  else if(a==="kaza")toggle(entry(histSel||today()).kaza,v,10,3,"Telafi ettin, bahçen toparlanıyor 🌱");
+  else if(a==="dua"){if(!e.dua.includes(v)){e.dua.push(v);reward(5,1);toast("Allah kabul etsin 🤲");update()}}
+  else if(a==="sec"){zikirSel=+v;update()}
+  else if(a==="say"){const [id,n,,,target]=ZIKIR[zikirSel];e.z[id]=(e.z[id]||0)+1;if(navigator.vibrate)navigator.vibrate(20);
+    e.paid=e.paid||[];if(e.z[id]>=target&&!e.paid.includes(id)){e.paid.push(id);reward(15,2);toast(n+" tamamlandı 📿")}update()}
+  else if(a==="sifirla"){e.z[ZIKIR[zikirSel][0]]=0;update()}
+  else if(a==="al"){const it=SHOP.find(x=>x[0]===v);if(S.coins>=it[3]&&level()>=it[4]&&world){S.coins-=it[3];world.place(v);update();toast(it[1]+" bahçene eklendi!");$("stage").scrollIntoView({behavior:"smooth"})}}
+  else if(a==="gerial"){const it=S.items.pop();if(it)S.coins+=SHOP.find(x=>x[0]===it.id)[3];update()}
+  else if(a==="gun"){histSel=v;update()}
+  else if(a==="git"){tab="bugun";update()}
+  else if(a==="ozel"){S.special=!S.special;e.special=S.special;update();toast(S.special?"Bahçen ay ışığında dinleniyor 🌙":"Tekrar hoş geldin 🌸")}
+  else if(a==="yenigun"){S.offset++;rollDays();histSel=null;update();toast("Yeni bir gün başladı 🌅")}
+  else if(a==="duzenle")profileModal();
+  else if(a==="sil"){if(confirm("Tüm bahçe ve geçmiş silinsin mi?")){S=fresh();histSel=null;tab="bugun";rollDays();update();profileModal()}}
+});
+
+rollDays();
+try{world=buildWorld()}catch(err){console.error(err);$("areaChip").textContent="3D bahçe yüklenemedi: internet bağlantını kontrol et."}
+update();
+if(!S.onboarded)profileModal();
+/* Sayfa açık kalırsa gece yarısını yakala */
+setInterval(()=>{if(S.onboarded&&S.last!==today()){rollDays();update()}},60000);
+</script>
+</body>
+</html>
